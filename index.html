@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>M12S 헬퍼 - 최종본</title>
+    <style>
+        :root {
+            --bg-color: #0a0e14;
+            --card-bg: #161b22;
+            --btn-bg: #21262d;
+            --border-color: #30363d;
+            --text-color: #c9d1d9;
+            --text-muted: #8b949e;
+            
+            /* 강조 색상 정의 */
+            --accent-red: #ff4d4d;    /* 북쪽, 1번징 */
+            --accent-blue: #3399ff;   /* 남쪽, 남쪽(C) */
+            --accent-purple: #cc66ff; /* 서쪽, 산개, 서쪽(D) */
+            --accent-orange: #ffcc00; /* 동쪽, 2번징, 쉐어 */
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: -apple-system, system-ui, sans-serif;
+            margin: 0; padding: 20px 15px;
+            display: flex; flex-direction: column;
+            align-items: center; min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        /* 텍스트 강조용 클래스 */
+        .red { color: var(--accent-red); font-weight: bold; }
+        .yellow { color: var(--accent-orange); font-weight: bold; }
+        .blue { color: var(--accent-blue); font-weight: bold; }
+        .purple { color: var(--accent-purple); font-weight: bold; }
+
+        .container { width: 100%; max-width: 400px; display: flex; flex-direction: column; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .header-left { display: flex; align-items: center; gap: 8px; }
+        h2 { margin: 0; font-size: 1.3rem; }
+        
+        /* 화면 유지 표시등 */
+        #wakeLockStatus { width: 8px; height: 8px; border-radius: 50%; background: #444; }
+        #wakeLockStatus.active { background: #00ff00; box-shadow: 0 0 5px #00ff00; }
+
+        .reset-btn { background: #b93a3a; color: white; border: none; padding: 6px 14px; border-radius: 6px; font-size: 0.85rem; font-weight: bold; cursor: pointer; }
+
+        .options-area { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+        .section { display: flex; align-items: center; gap: 12px; }
+        .label { width: 120px; font-size: 0.9rem; font-weight: 600; color: var(--text-muted); flex-shrink: 0; }
+
+        .btn-group { display: flex; gap: 8px; flex-grow: 1; }
+        .btn {
+            flex: 1; background-color: var(--btn-bg); border: 1px solid var(--border-color);
+            color: var(--text-color); padding: 12px 0; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            gap: 6px; font-size: 0.85rem; cursor: pointer; transition: 0.2s;
+        }
+
+        /* 활성화 상태 색상 */
+        .btn.active-red { background-color: var(--accent-red); color: white; border-color: var(--accent-red); }
+        .btn.active-blue { background-color: var(--accent-blue); color: white; border-color: var(--accent-blue); }
+        .btn.active-purple { background-color: var(--accent-purple); color: white; border-color: var(--accent-purple); }
+        .btn.active-orange { background-color: var(--accent-orange); color: white; border-color: var(--accent-orange); }
+
+        .btn svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2.5; }
+
+        /* 섬/필드 공략 문구 영역 */
+        .condition-msg {
+            min-height: 24px; text-align: center;
+            font-size: 0.95rem; font-weight: bold;
+            color: white; margin-bottom: 15px;
+        }
+
+        .tether-area { display: flex; flex-direction: column; align-items: center; margin-bottom: 20px; }
+        .tether-title { font-size: 1rem; font-weight: 600; margin-bottom: 25px; color: var(--text-color); }
+
+        /* 원형 버튼 배치 */
+        .circle-wrapper { position: relative; width: 160px; height: 160px; }
+        .dir-btn {
+            position: absolute; width: 40px; height: 40px;
+            background-color: var(--btn-bg); border-radius: 50%; border: 1px solid var(--border-color);
+            color: var(--text-muted); display: flex; align-items: center; justify-content: center;
+            font-size: 0.75rem; font-weight: bold; transform: translate(-50%, -50%);
+            z-index: 2; cursor: pointer;
+        }
+        .dir-btn.active { background-color: var(--accent-purple); color: white; border-color: var(--accent-purple); }
+
+        /* 미세 조정된 좌표 */
+        .pos-n  { top: 5%; left: 50%; } 
+        .pos-ne { top: 18%; left: 82%; } 
+        .pos-e  { top: 50%; left: 95%; } 
+        .pos-se { top: 82%; left: 82%; } 
+        .pos-s  { top: 95%; left: 50%; } 
+        .pos-sw { top: 82%; left: 18%; } 
+        .pos-w  { top: 50%; left: 5%; } 
+        .pos-nw { top: 18%; left: 18%; }
+
+        .center-deco {
+            position: absolute; top: 50%; left: 50%; width: 85px; height: 85px;
+            transform: translate(-50%, -50%); border: 1.5px dashed #30363d; border-radius: 50%; z-index: 1;
+        }
+
+        /* 결과 표시창 */
+        .result-box {
+            background-color: var(--card-bg); border: 1px solid var(--border-color);
+            border-radius: 12px; padding: 20px; min-height: 120px;
+            display: flex; flex-direction: column; justify-content: flex-start;
+            text-align: left; font-size: 1rem; line-height: 1.6; color: var(--text-muted); margin-bottom: 40px;
+        }
+        .result-title { font-size: 1.1rem; font-weight: bold; color: white; margin-bottom: 8px; }
+        .result-content { white-space: pre-line; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="header-left">
+            <h2>M12S 헬퍼</h2>
+            <div id="wakeLockStatus" title="화면 유지 상태"></div>
+        </div>
+        <button class="reset-btn" onclick="location.reload()">Reset</button>
+    </div>
+
+    <div class="options-area">
+        <div class="section">
+            <div class="label">처음 분신 위치</div>
+            <div class="btn-group">
+                <button class="btn js-opt" data-g="1" data-color="blue">＋ 십자</button>
+                <button class="btn js-opt" data-g="1" data-color="blue">✖ 엑스자</button>
+            </div>
+        </div>
+        <div class="section">
+            <div class="label">부채꼴 안전지대</div>
+            <div class="btn-group">
+                <button class="btn js-opt" data-g="2" data-v="n_safe" data-color="red">⬆ 북쪽 안전</button>
+                <button class="btn js-opt" data-g="2" data-v="s_safe" data-color="blue">⬇ 남쪽 안전</button>
+            </div>
+        </div>
+        <div class="section">
+            <div class="label">보스 분신</div>
+            <div class="btn-group">
+                <button class="btn js-opt" data-g="3" data-color="purple">⊙ 산개 먼저</button>
+                <button class="btn js-opt" data-g="3" data-color="orange">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/>
+                    </svg>
+                    쉐어 먼저
+                </button>
+            </div>
+        </div>
+        <div class="section">
+            <div class="label">블랙홀 부채꼴</div>
+            <div class="btn-group">
+                <button class="btn js-opt" data-g="4" data-v="n_bh" data-color="red">⬆ 북쪽</button>
+                <button class="btn js-opt" data-g="4" data-v="s_bh" data-color="blue">⬇ 남쪽</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="condition-msg" id="conditionMsg"></div>
+
+    <div class="tether-area">
+        <div class="tether-title">내 분신 위치</div>
+        <div class="circle-wrapper">
+            <div class="center-deco"></div>
+            <div class="dir-btn pos-n js-pos" data-dir="n" data-name="북쪽 분신">북</div>
+            <div class="dir-btn pos-ne js-pos" data-dir="ne" data-name="북동쪽 분신">북동</div>
+            <div class="dir-btn pos-e js-pos" data-dir="e" data-name="동쪽 분신">동</div>
+            <div class="dir-btn pos-se js-pos" data-dir="se" data-name="남동쪽 분신">남동</div>
+            <div class="dir-btn pos-s js-pos" data-dir="s" data-name="남쪽 분신">남</div>
+            <div class="dir-btn pos-sw js-pos" data-dir="sw" data-name="남서쪽 분신">남서</div>
+            <div class="dir-btn pos-w js-pos" data-dir="w" data-name="서쪽 분신">서</div>
+            <div class="dir-btn pos-nw js-pos" data-dir="nw" data-name="북서쪽 분신">북서</div>
+        </div>
+    </div>
+
+    <div class="result-box" id="resultBox">
+        <div class="result-content">조건을 선택하면 공략이 표시됩니다.</div>
+    </div>
+</div>
+
+<script>
+    // 공략 데이터 정의
+    const guideData = {
+        'n':  `<span class="red">북쪽↑/북동쪽↗</span>의 <span class="yellow">쉐어</span>선 가져가기\n<span class="yellow">쉐어</span> <span class="red">1번징</span>`,
+        'ne': `<span class="yellow">동쪽→/남동쪽↘</span>의 <span class="yellow">쉐어</span>선 가져가기\n<span class="yellow">쉐어</span> <span class="red">1번징</span>`,
+        'e':  `<span class="blue">남쪽↓/남서쪽↙</span>의 <span class="yellow">쉐어</span>선 가져가기\n<span class="yellow">쉐어</span> <span class="yellow">2번징</span>`,
+        'se': `<span class="purple">서쪽←/북서쪽↖</span>의 <span class="yellow">쉐어</span>선 가져가기\n<span class="yellow">쉐어</span> <span class="yellow">2번징</span>`,
+        's':  `<span class="red">북쪽↑/북동쪽↗</span>의 <span class="purple">산개</span>선 가져가기\n첫번째 <span class="purple">산개</span> <span class="purple">서쪽(D)</span>\n<span class="yellow">쉐어</span> <span class="red">1번징</span>`,
+        'sw': `<span class="yellow">동쪽→/남동쪽↘</span>의 <span class="purple">산개</span>선 가져가기\n두번째 <span class="purple">산개</span> <span class="purple">서쪽(D)</span>\n<span class="yellow">쉐어</span> <span class="red">1번징</span>`,
+        'w':  `<span class="blue">남쪽↓/남서쪽↙</span>의 <span class="purple">산개</span>선 가져가기\n첫번째 <span class="purple">산개</span> <span class="blue">남쪽(C)</span>\n<span class="yellow">쉐어</span> <span class="yellow">2번징</span>`,
+        'nw': `<span class="purple">서쪽←/북서쪽↖</span>의 <span class="purple">산개</span>선 가져가기\n두번째 <span class="purple">산개</span> <span class="blue">남쪽(C)</span>\n<span class="yellow">쉐어</span> <span class="yellow">2번징</span>`
+    };
+
+    let selections = { g2: null, g4: null };
+
+    // 버튼 선택 및 토글 로직
+    document.querySelectorAll('.js-opt').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const g = this.getAttribute('data-g');
+            const color = this.getAttribute('data-color');
+            const val = this.getAttribute('data-v');
+            const isActive = this.classList.contains('active-' + color);
+
+            document.querySelectorAll(`.js-opt[data-g="${g}"]`).forEach(b => {
+                b.classList.remove('active-red', 'active-blue', 'active-purple', 'active-orange');
+            });
+
+            if (isActive) {
+                if (g === '2') selections.g2 = null;
+                if (g === '4') selections.g4 = null;
+            } else {
+                this.classList.add('active-' + color);
+                if (g === '2') selections.g2 = val;
+                if (g === '4') selections.g4 = val;
+            }
+            updateConditionMsg();
+        });
+    });
+
+    // 섬/필드 공략 문구 업데이트
+    function updateConditionMsg() {
+        const msgBox = document.getElementById('conditionMsg');
+        const { g2, g4 } = selections;
+        if (g2 && g4) {
+            let msg = "";
+            if (g2 === 'n_safe' && g4 === 'n_bh') msg = `섬 <span class="red">좌우↔</span> 안전, 필드 <span class="red">위아래↕</span> 안전`;
+            else if (g2 === 'n_safe' && g4 === 's_bh') msg = `섬 <span class="red">위아래↕</span> 안전, 필드 <span class="red">좌우↔</span> 안전`;
+            else if (g2 === 's_safe' && g4 === 'n_bh') msg = `섬 <span class="red">위아래↕</span> 안전, 필드 <span class="red">좌우↔</span> 안전`;
+            else if (g2 === 's_safe' && g4 === 's_bh') msg = `섬 <span class="red">좌우↔</span> 안전, 필드 <span class="red">위아래↕</span> 안전`;
+            msgBox.innerHTML = msg;
+        } else { msgBox.innerText = ''; }
+    }
+
+    // 내 분신 위치 클릭
+    document.querySelectorAll('.js-pos').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.js-pos').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            const dir = this.getAttribute('data-dir');
+            const name = this.getAttribute('data-name');
+            const resultBox = document.getElementById('resultBox');
+            resultBox.innerHTML = `<div class="result-title">${name}</div><div class="result-content">${guideData[dir]}</div>`;
+        });
+    });
+
+    // --- 화면 꺼짐 방지 (Wake Lock) 로직 ---
+    let wakeLock = null;
+    const statusDot = document.getElementById('wakeLockStatus');
+
+    const requestWakeLock = async () => {
+        try {
+            if ('wakeLock' in navigator) {
+                wakeLock = await navigator.wakeLock.request('screen');
+                statusDot.classList.add('active');
+                wakeLock.addEventListener('release', () => {
+                    statusDot.classList.remove('active');
+                    wakeLock = null;
+                });
+            }
+        } catch (err) { console.error(`${err.name}, ${err.message}`); }
+    };
+
+    requestWakeLock();
+    document.addEventListener('visibilitychange', async () => {
+        if (wakeLock !== null && document.visibilityState === 'visible') {
+            await requestWakeLock();
+        }
+    });
+</script>
+
+</body>
+</html>
